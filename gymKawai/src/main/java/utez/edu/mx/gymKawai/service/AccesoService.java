@@ -88,6 +88,11 @@ public class AccesoService {
             if (cliente.getEstado().equals(EstadoPagoService.CLIENTE_BLOQUEADO)) {
                 throw new BusinessException("La CURP pertenece a una persona bloqueada, no se registra la visita");
             }
+            Optional<Contrato> planActivo = contratoRepository
+                    .findFirstByClienteIdAndEstadoIn(cliente.getId(), List.of(EstadoPagoService.CONTRATO_ACTIVO));
+            if (planActivo.isPresent() && !planActivo.get().getFechaInicio().isAfter(LocalDate.now())) {
+                throw new BusinessException("La CURP tiene un plan activo, registra una entrada en lugar de una visita");
+            }
         }
 
         Visita visita = new Visita();
@@ -113,6 +118,9 @@ public class AccesoService {
             Contrato contrato = contratoRepository
                     .findFirstByClienteIdAndEstadoIn(titular.getId(), List.of(EstadoPagoService.CONTRATO_ACTIVO))
                     .orElseThrow(() -> new BusinessException("El titular no tiene un plan activo"));
+            if (contrato.getFechaInicio().isAfter(LocalDate.now())) {
+                throw new BusinessException("El plan del titular todavia no inicia, no tiene visitas gratis");
+            }
 
             YearMonth mes = YearMonth.now();
             long usadas = visitaRepository.countByContratoIdAndTipoAndFechaHoraBetween(contrato.getId(), VISITA_GRATIS,

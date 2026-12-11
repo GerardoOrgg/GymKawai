@@ -23,6 +23,7 @@ public class RequestClienteDto {
     @Pattern(regexp = "(?i)^[A-Z]{4}\\d{6}[HMX][A-Z]{5}[A-Z0-9]\\d$", message = "La CURP no es valida")
     private String curp;
 
+    @NotBlank(message = "El telefono no debe estar vacio")
     @Pattern(regexp = "^\\d{10}$", message = "El telefono debe tener 10 digitos")
     private String telefono;
 

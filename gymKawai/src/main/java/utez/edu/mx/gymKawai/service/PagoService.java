@@ -32,11 +32,11 @@ public class PagoService {
     public Pago registrarPago(RequestRegistrarPagoDto payload) {
         Contrato contrato = contratoRepository.findById(payload.getIdContrato())
                 .orElseThrow(() -> new NotFoundException("El contrato no existe"));
-        if (contrato.getEstado().equals(EstadoPagoService.CONTRATO_CANCELADO)) {
-            throw new BusinessException("El contrato esta cancelado");
-        }
-
         YearMonth mes = YearMonth.parse(payload.getMesCubierto());
+        if (contrato.getEstado().equals(EstadoPagoService.CONTRATO_CANCELADO)
+                && !estadoPagoService.mesesAdeudo(contrato).contains(mes.toString())) {
+            throw new BusinessException("El contrato esta cancelado, solo se pueden pagar los meses que quedaron a deber");
+        }
         if (mes.isBefore(YearMonth.from(contrato.getFechaInicio()))) {
             throw new BusinessException("El mes es anterior al inicio del contrato");
         }

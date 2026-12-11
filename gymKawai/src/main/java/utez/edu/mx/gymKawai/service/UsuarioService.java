@@ -1,12 +1,15 @@
 package utez.edu.mx.gymKawai.service;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import utez.edu.mx.gymKawai.controller.dto.RequestLoginDto;
 import utez.edu.mx.gymKawai.controller.dto.RequestUsuarioDto;
+import utez.edu.mx.gymKawai.controller.dto.ResponseLoginDto;
 import utez.edu.mx.gymKawai.exception.BusinessException;
 import utez.edu.mx.gymKawai.exception.NotFoundException;
 import utez.edu.mx.gymKawai.model.usuario.Usuario;
 import utez.edu.mx.gymKawai.repository.usuario.UsuarioRepository;
+import utez.edu.mx.gymKawai.security.SesionService;
 
 import java.util.List;
 
@@ -14,9 +17,14 @@ import java.util.List;
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final SesionService sesionService;
 
-    public UsuarioService(UsuarioRepository usuarioRepository) {
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
+                          SesionService sesionService) {
         this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.sesionService = sesionService;
     }
 
     public Usuario crearUsuario(RequestUsuarioDto payload) {
@@ -31,7 +39,7 @@ public class UsuarioService {
         usuario.setNombre(payload.getNombre());
         usuario.setApellido(payload.getApellido());
         usuario.setEmail(payload.getEmail());
-        usuario.setPassword(payload.getPassword());
+        usuario.setPassword(passwordEncoder.encode(payload.getPassword()));
         usuario.setActivo(true);
         return usuarioRepository.save(usuario);
     }
@@ -55,7 +63,7 @@ public class UsuarioService {
         usuario.setApellido(payload.getApellido());
         usuario.setEmail(payload.getEmail());
         if (payload.getPassword() != null && !payload.getPassword().isBlank()) {
-            usuario.setPassword(payload.getPassword());
+            usuario.setPassword(passwordEncoder.encode(payload.getPassword()));
         }
         return usuarioRepository.save(usuario);
     }
@@ -66,10 +74,10 @@ public class UsuarioService {
         return usuarioRepository.save(usuario);
     }
 
-    public Usuario login(RequestLoginDto payload) {
+    public ResponseLoginDto login(RequestLoginDto payload) {
         Usuario usuario = usuarioRepository.findByEmail(payload.getEmail())
                 .orElseThrow(() -> new BusinessException("Correo o contraseña incorrectos"));
-        if (!usuario.getPassword().equals(payload.getPassword())) {
+        if (!passwordEncoder.matches(payload.getPassword(), usuario.getPassword())) {
             throw new BusinessException("Correo o contraseña incorrectos");
         }
         if (!usuario.isActivo()) {
@@ -78,6 +86,10 @@ public class UsuarioService {
         if (usuario.getRol() == null || usuario.getRol().isBlank()) {
             throw new BusinessException("El usuario no tiene rol asignado");
         }
-        return usuario;
+        return new ResponseLoginDto(sesionService.crearSesion(usuario), usuario);
+    }
+
+    public void logout(String token) {
+        sesionService.cerrarSesion(token);
     }
 }

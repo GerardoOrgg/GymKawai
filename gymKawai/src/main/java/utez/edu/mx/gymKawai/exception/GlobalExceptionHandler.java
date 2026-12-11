@@ -17,6 +17,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(404).body(Map.of("mensaje", e.getMessage()));
     }
 
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<Map<String, Object>> noAutenticado(UnauthorizedException e) {
+        return ResponseEntity.status(401).body(Map.of("mensaje", e.getMessage()));
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<Map<String, Object>> sinPermiso(ForbiddenException e) {
+        return ResponseEntity.status(403).body(Map.of("mensaje", e.getMessage()));
+    }
+
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Map<String, Object>> reglaNegocio(BusinessException e) {
         return ResponseEntity.status(400).body(Map.of("mensaje", e.getMessage()));

@@ -5,15 +5,18 @@ import org.springframework.transaction.annotation.Transactional;
 import utez.edu.mx.gymKawai.controller.dto.RequestClaseDto;
 import utez.edu.mx.gymKawai.controller.dto.RequestInscripcionDto;
 import utez.edu.mx.gymKawai.exception.BusinessException;
+import utez.edu.mx.gymKawai.exception.ForbiddenException;
 import utez.edu.mx.gymKawai.exception.NotFoundException;
 import utez.edu.mx.gymKawai.model.clase.Clase;
 import utez.edu.mx.gymKawai.model.cliente.Cliente;
 import utez.edu.mx.gymKawai.model.inscripcion.Inscripcion;
 import utez.edu.mx.gymKawai.model.instructor.Instructor;
+import utez.edu.mx.gymKawai.model.usuario.Usuario;
 import utez.edu.mx.gymKawai.repository.clase.ClaseRepository;
 import utez.edu.mx.gymKawai.repository.cliente.ClienteRepository;
 import utez.edu.mx.gymKawai.repository.inscripcion.InscripcionRepository;
 import utez.edu.mx.gymKawai.repository.instructor.InstructorRepository;
+import utez.edu.mx.gymKawai.security.Roles;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -115,8 +118,14 @@ public class ClaseService {
         return inscripcionRepository.save(inscripcion);
     }
 
-    public List<Inscripcion> inscritosClase(Long idClase) {
-        buscarClase(idClase);
+    public List<Inscripcion> inscritosClase(Long idClase, Usuario usuario) {
+        Clase clase = buscarClase(idClase);
+        if (usuario.getRol().equals(Roles.INSTRUCTOR)) {
+            Instructor instructor = instructorPorUsuario(usuario.getId());
+            if (!clase.getInstructor().getId().equals(instructor.getId())) {
+                throw new ForbiddenException("Solo puedes ver los inscritos de tus clases");
+            }
+        }
         return inscripcionRepository.findByClaseIdAndEstado(idClase, INSCRIPCION_VIGENTE);
     }
 

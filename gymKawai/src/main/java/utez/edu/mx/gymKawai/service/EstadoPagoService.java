@@ -73,6 +73,25 @@ public class EstadoPagoService {
         return vencidos;
     }
 
+    public List<String> mesesAdeudo(Contrato contrato) {
+        if (contrato.getEstado().equals(CONTRATO_CANCELADO)) {
+            if (contrato.getFechaCancelacion() == null) {
+                return List.of();
+            }
+            return mesesVencidos(contrato, contrato.getFechaCancelacion());
+        }
+        return mesesVencidos(contrato, LocalDate.now());
+    }
+
+    public boolean tieneAdeudoCancelado(Long idCliente) {
+        for (Contrato contrato : contratoRepository.findByClienteId(idCliente)) {
+            if (contrato.getEstado().equals(CONTRATO_CANCELADO) && !mesesAdeudo(contrato).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public Contrato actualizarContrato(Contrato contrato) {
         if (contrato.getEstado().equals(CONTRATO_CANCELADO)) {
             return contrato;
@@ -96,7 +115,7 @@ public class EstadoPagoService {
         } else {
             estado = CLIENTE_CANCELADO;
         }
-        if (cliente.isBloqueoManual()) {
+        if (cliente.isBloqueoManual() || tieneAdeudoCancelado(cliente.getId())) {
             estado = CLIENTE_BLOQUEADO;
         }
         if (!estado.equals(cliente.getEstado())) {
@@ -121,7 +140,7 @@ public class EstadoPagoService {
         respuesta.setIdContrato(contrato.getId());
         respuesta.setEstado(contrato.getEstado());
         respuesta.setMesesPagados(pagados);
-        respuesta.setMesesVencidos(contrato.getEstado().equals(CONTRATO_CANCELADO) ? List.of() : mesesVencidos(contrato, hoy));
+        respuesta.setMesesVencidos(mesesAdeudo(contrato));
         respuesta.setMesActual(actual.toString());
         if (!actual.isBefore(YearMonth.from(contrato.getFechaInicio()))) {
             LocalDate fechaPago = fechaPago(contrato, actual);
