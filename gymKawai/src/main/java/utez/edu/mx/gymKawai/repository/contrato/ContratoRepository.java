@@ -4,14 +4,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import utez.edu.mx.gymKawai.model.contrato.Contrato;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ContratoRepository extends JpaRepository<Contrato, Long> {
 
-    List<Contrato> findByUsuarioId(Long idUsuario);
+    List<Contrato> findByClienteId(Long idCliente);
 
-    List<Contrato> findByPlanId(Long idPlan);
+    List<Contrato> findByEstadoIn(Collection<String> estados);
 
-    List<Contrato> findByEstado(String estado);
+    Optional<Contrato> findFirstByClienteIdAndEstadoIn(Long idCliente, Collection<String> estados);
 }

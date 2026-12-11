@@ -1,5 +1,6 @@
 package utez.edu.mx.gymKawai.model.usuario;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -29,17 +30,12 @@ public class Usuario {
     @Column(name = "email", nullable = false, unique = true, length = 100)
     private String email;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "password", nullable = false, length = 255)
     private String password;
 
     @Column(name = "activo", nullable = false)
     private boolean activo = true;
-
-    @Column(name = "curp", columnDefinition = "CHAR(18)")
-    private String curp;
-
-    @Column(name = "telefono", length = 15)
-    private String telefono;
 
     @Column(name = "fecha_registro", nullable = false, updatable = false)
     private LocalDateTime fechaRegistro;
